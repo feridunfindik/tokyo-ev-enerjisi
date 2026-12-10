@@ -48,3 +48,14 @@
     main.appendChild(row);
   }
 })();
+
+/* Cloudflare Web Analytics — gizliliğe saygılı ziyaretçi sayımı.
+   Çerez yok, kişi takibi yok; sadece sayfa görüntülenme ve yönlendirenler.
+   2026-12-11 eklendi. Token, herkese açık bir site kimliğidir. */
+(function () {
+  var s = document.createElement("script");
+  s.type = "module";
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", '{"token": "cb89ee1a0ac84585906a7131e95ed350"}');
+  document.body.appendChild(s);
+})();
