@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<!--
+  enerji.feridun.info — Tokyo'da Ev Enerjisi (Türkçe site, taslak 10 Ara 2026)
+  ----------------------------------------------------------------------------
+  Completely separate from energy.feridun.info (EN/JA): written for readers
+  in Türkiye, so Japan-specific things are explained (subsidies stacking,
+  ECHONET Lite, small Tokyo roofs) and yen figures carry approximate
+  lira equivalents (rate noted on the page, December 2026).
+
+  Privacy rules (same as the EN/JA site):
+  no address, no live data (monthly totals only, delayed),
+  no network names / IP addresses / tokens, no family details.
+-->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tokyo'da Ev Enerjisi — güneş, batarya, V2H ve akıllı ev</title>
+  <meta name="description" content="Tokyo'daki bir evin enerji sistemi: çatı güneş panelleri, ev bataryası, arabadan eve elektrik (V2H) ve Home Assistant. Montaj günlüğü, gerçek maliyetler ve aylık rakamlar.">
+  <!-- Share preview (X / WhatsApp): title card instead of a bare link -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tokyo'da Ev Enerjisi">
+  <meta property="og:title" content="Tokyo'da Ev Enerjisi — güneş, batarya, V2H">
+  <meta property="og:description" content="5,52 milyon yenlik sistem, 4,995 milyon yen teşvik: Tokyo'daki evimiz kendi enerjisiyle dönmeyi öğreniyor. Montaj günlüğü ve gerçek rakamlar.">
+  <meta property="og:url" content="https://enerji.feridun.info/">
+  <meta property="og:image" content="https://enerji.feridun.info/images/gunluk/2026-12-09-03-scaffolding-wide.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./">⚡ Tokyo'da Ev Enerjisi</a>
+      <nav class="main-nav">
+        <a href="#sistem">Sistem</a>
+        <a href="#gunluk">Montaj günlüğü</a>
+        <a href="#rakamlar">Aylık rakamlar</a>
+        <a href="#projeler">Projeler</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section class="hero">
+      <h1>Tokyo'daki evimiz, kendi enerjisiyle dönmeyi öğreniyor</h1>
+      <p>
+        Çatıya güneş panelleri, eve kocaman bir batarya, arabadan eve elektrik
+        verebilen bir şarj ünitesi ve hepsini birbirine bağlayan Home Assistant.
+        Bu sitede kurulumu, hatalarımızı ve aylık rakamları olduğu gibi yazıyoruz —
+        Japonya'da bu işler nasıl oluyor, merak edenler sıfırdan başlamasın diye.
+      </p>
+      <p class="draft-note">🚧 Montaj sürüyor — Aralık 2026. Rakamlar sistem çalışmaya başlayınca gelecek.</p>
+
+      <div class="context-box">
+        <h2>Türkiye'den okuyanlar için kısa bilgi</h2>
+        <p>
+          Sistemin toplam fiyatı <strong>5.520.900 yen</strong> (yaklaşık 1,75 milyon TL).
+          Ama Japonya'da hem Tokyo belediyesi hem de merkezi hükümet bu tür
+          kurulumlara teşvik veriyor ve teşvikler üst üste eklenebiliyor.
+          Biz altı farklı teşvikten toplam <strong>4.995.000 yen</strong> (yaklaşık 1,58 milyon TL)
+          alıyoruz; cebimizden çıkan <strong>525.900 yen</strong> (yaklaşık 167 bin TL).
+          Yani faturanın %90,5'ini teşvikler karşılıyor.
+        </p>
+        <p>
+          TL karşılıkları Aralık 2026 kuruyla yaklaşık değerlerdir; kur değiştikçe
+          bu rakamlar da değişir. Hesabın tamamı <a href="ekonomi.html">ekonomi yazısında</a>.
+        </p>
+      </div>
+    </section>
+
+    <section id="sistem">
+      <h2>Sistem</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>☀️ Güneş panelleri — 2,90 kWp</h3>
+          <p>10 panel, çatının iki yüzünde (2,03 + 0,87 kWp). Türkiye'deki müstakil evlere göre küçük; ama Tokyo'da çatılar dar, bu boyut burada normal. Yılda yaklaşık 3.442 kWh üretim bekleniyor.</p>
+        </article>
+        <article class="card">
+          <h3>🔋 Batarya + V2H — 19,9 kWh</h3>
+          <p>Nichicon Tribrid: ev bataryası, güneş inverteri ve V2H (arabadan eve elektrik) tek ünitede. Gündüz üretilen elektrik gece kullanılıyor; kesintide arabanın bataryası da evi besleyebiliyor. Deprem ülkesinde bu, başlı başına bir güvence.</p>
+        </article>
+        <article class="card">
+          <h3>🚗 Şarj edilebilir hibrit (PHEV)</h3>
+          <p>Mitsubishi Outlander PHEV: günlük sürüş elektrikle, uzun yolda benzin de var. V2H sayesinde aynı zamanda tekerlekli bir yedek batarya.</p>
+        </article>
+        <article class="card">
+          <h3>❄️ Klimalar</h3>
+          <p>4 adet Panasonic Eolia. Japonya'da klimalar ECHONET Lite denen yerel bir standartla konuşuyor; yani buluta ve üretici uygulamasına gerek kalmadan ev ağından kontrol edilebiliyorlar.</p>
+        </article>
+        <article class="card">
+          <h3>🏠 Home Assistant</h3>
+          <p>Evdeki Windows bilgisayarda çalışıyor (WSL + Docker). Enerji akışını izliyor, sabah uyanınca odaları ısıtıyor. Rehber yazıları şimdilik İngilizce/Japonca sitede; Türkçesi de gelecek.</p>
+        </article>
+        <article class="card">
+          <h3>📊 Dürüst rakamlar</h3>
+          <p>Aylık üretim, tüketim, kendi kendine yetme oranı ve fatura — gecikmeli ve toplu hâlde yayınlanıyor, asla canlı veri değil.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="gunluk">
+      <h2>Montaj günlüğü — Aralık 2026</h2>
+      <ol class="timeline">
+        <li>
+          <time datetime="2026-12-09">9 Aralık</time>
+          <div>
+            <strong>İskele kuruldu ✅</strong>
+            <p>Ev, geçici dış iskeletine kavuştu — yağmura rağmen.</p>
+          </div>
+        </li>
+        <li>
+          <time datetime="2026-12-10">10 Aralık</time>
+          <div>
+            <strong>Güneş panelleri ⏳</strong>
+            <p>10 panel, iki çatı yüzüne toplam 2,90 kWp.</p>
+          </div>
+        </li>
+        <li>
+          <time datetime="2026-12-14">14 Aralık</time>
+          <div>
+            <strong>İskele sökülüyor ⏳</strong>
+            <p>Çatı işi bitince öğleden sonra söküm planlı.</p>
+          </div>
+        </li>
+        <li>
+          <time datetime="2026-12-16">16 Aralık</time>
+          <div>
+            <strong>Batarya ⏳</strong>
+            <p>19,9 kWh'lik Tribrid ünitesi takılıyor; Home Assistant izlemeye başlıyor.</p>
+          </div>
+        </li>
+        <li>
+          <time datetime="2026-12-26">26 Aralık</time>
+          <div>
+            <strong>V2H ⏳</strong>
+            <p>Araba evin elektrik şebekesine katılıyor. İlk tam ay verisi: Ocak 2027.</p>
+          </div>
+        </li>
+      </ol>
+      <p>📷 <a href="gunluk.html">Fotoğraflı montaj günlüğünün tamamı</a> — her aşama oldukça güncelleniyor.</p>
+    </section>
+
+    <section id="rakamlar">
+      <h2>Aylık rakamlar</h2>
+      <p>
+        Sistem Aralık sonunda tam çalışır hâle geliyor; ilk tam ay Ocak 2027 olacak,
+        o yüzden ilk rakamlar Şubat 2027'de yayınlanacak: üretim, tüketim, batarya ve
+        araba akışları, şebekeden alış/satış, kendi kendine yetme oranı ve elektrik
+        faturası — tarife hesabıyla birlikte, ödevimizi kontrol edebilesiniz diye.
+      </p>
+      <p>
+        Başlangıç için: <a href="ekonomi.html">Ekonomi: 5,52 milyon yenlik sisteme 4,995 milyon yen teşvik</a>
+        — toplam maliyet, altı teşvikin formülleri, nakit akışı ve geri ödeme tahmini.
+      </p>
+    </section>
+
+    <section id="projeler">
+      <h2>Projeler</h2>
+      <div class="cards">
+        <article class="card">
+          <span class="tag">Çalışıyor</span>
+          <h3>🌡️ Uyanınca ısıtma</h3>
+          <p>Alarm yok, sabit saat yok: evde ilk telefon ele alınınca yatak odası ve çocukların odası ısınmaya başlıyor. Aralık başından beri çalışıyor.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Planlanıyor</span>
+          <h3>🛏️ Yatak odası varlık sensörü</h3>
+          <p>ESP32 + mmWave radar ile hazır ürün karşılaştırması: "yatakta / kalktı" ayrımını doğru yapıp sabah ısıtmasını ona göre zamanlamak.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Planlanıyor</span>
+          <h3>💴 Isıtmanın gerçek maliyeti</h3>
+          <p>Klima başına yen takibi: saat dilimine göre değişen tarife ve yerden ısıtma aynı ekranda.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>enerji.feridun.info — Tokyo'daki bir evin enerji defteri. Yalnızca aylık toplamlar; canlı veri yok, kişisel bilgi yok.</p>
+      <p class="byline">Gerçek bir Tokyo evinden, olaylar olurken yazılıyor.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
