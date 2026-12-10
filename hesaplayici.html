@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<!--
+  Tasarruf hesaplayıcı — enerji.feridun.info (kullanıcının verdiği sayfa,
+  10 Ara 2026'da siteye uyarlandı: site başlığı/menüsü, paylaşım satırı,
+  OG etiketleri, varsayım notları). Hesap tamamen tarayıcıda çalışır;
+  girilen değerler hiçbir yere gönderilmez.
+  Not: Tailwind + Chart.js CDN'den yükleniyor (bu sayfaya özgü).
+-->
+<html lang="tr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tasarruf Hesaplayıcı — güneş, batarya ve PHEV | Tokyo'da Ev Enerjisi</title>
+  <meta name="description" content="İnteraktif tasarruf hesaplayıcı: güneş panelleri, 19,9 kWh ev bataryası, V2H ve PHEV ile ev elektriği ve ulaşım giderleri varsayımlarınıza göre ne kadar düşebilir? Japonya, Türkiye ve Avrupa tarifeleriyle." />
+  <link rel="canonical" href="https://enerji.feridun.info/hesaplayici.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tokyo'da Ev Enerjisi" />
+  <meta property="og:title" content="Tasarruf Hesaplayıcı — güneş, batarya ve PHEV" />
+  <meta property="og:description" content="Kendi tüketiminizi, tarifenizi ve akaryakıt fiyatınızı girin; güneş + batarya + V2H + PHEV sisteminin tasarrufunu anında hesaplayın." />
+  <meta property="og:url" content="https://enerji.feridun.info/hesaplayici.html" />
+  <meta property="og:image" content="https://enerji.feridun.info/images/gunluk/2026-12-09-03-scaffolding-wide.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Custom Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #059669;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      margin-top: -6px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #047857;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #059669;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Site share row (X / WhatsApp / copy link), added by script.js */
+    .share-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      max-width: 80rem; margin: 0 auto; padding: 22px 1rem 30px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .share-label { color: #64748b; font-size: 0.92rem; }
+    .share-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 8px 16px; font-size: 0.92rem;
+      font-weight: 600; text-decoration: none; cursor: pointer;
+      border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a;
+      font-family: inherit;
+    }
+    .share-x { background: #000; color: #fff; border-color: #000; }
+    .share-wa { background: #25d366; color: #fff; border-color: #25d366; }
+    .share-btn:hover { opacity: 0.85; }
+
+    /* Animated SVG Flow Lines */
+    .flow-line {
+      stroke-dasharray: 8 8;
+      animation: flowDash 1.4s linear infinite;
+    }
+    .flow-line-reverse {
+      stroke-dasharray: 8 8;
+      animation: flowDashReverse 1.4s linear infinite;
+    }
+    .flow-inactive {
+      stroke-dasharray: 4 6;
+      opacity: 0.22;
+      animation: none;
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 32; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes flowDashReverse {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 32; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- ==================== HEADER / NAVIGATION ==================== -->
+  <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand -->
+        <a href="./" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm group-hover:shadow-md transition-shadow">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <span class="font-bold text-slate-900 tracking-tight text-base sm:text-lg">⚡ Tokyo'da Ev Enerjisi</span>
+            <span class="hidden sm:block text-[11px] font-medium text-emerald-700">Tasarruf Hesaplayıcı</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1">
+          <a href="./" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Ana Sayfa</a>
+          <a href="gunluk.html" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Montaj Günlüğü</a>
+          <a href="ekonomi.html" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Ekonomi</a>
+          <a href="hesaplayici.html" class="px-3.5 py-2 rounded-lg text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors">Tasarruf Hesaplayıcı</a>
+        </nav>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobileMenuBtn" type="button" aria-label="Menüyü aç" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+      <a href="./" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Ana Sayfa</a>
+      <a href="gunluk.html" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Montaj Günlüğü</a>
+      <a href="ekonomi.html" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Ekonomi</a>
+      <a href="#hesaplayici" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-emerald-700 bg-emerald-50">Tasarruf Hesaplayıcı</a>
+      <a href="#enerji-akisi" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Enerji Akışı</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section id="genel-bakis" class="relative overflow-hidden bg-gradient-to-b from-white via-emerald-50/40 to-slate-50 pt-12 pb-16 sm:pt-20 sm:pb-24">
+      <!-- Subtle decorative background blobs -->
+      <div class="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-emerald-200/25 blur-3xl"></div>
+      <div class="pointer-events-none absolute top-32 -left-24 w-80 h-80 rounded-full bg-amber-200/20 blur-3xl"></div>
+
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mx-auto text-center">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 text-xs font-semibold mb-6">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            2,9 kW Güneş • 19,9 kWh Tribrid Batarya • V2H • PHEV
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            Güneş, Batarya ve PHEV ile
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">Akıllı Ev Enerji Sistemi</span>
+          </h1>
+
+          <p class="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed">
+            Çatı güneş panelleri, yüksek kapasiteli ev bataryası, çift yönlü V2H şarj ünitesi ve şarj edilebilir hibrit (PHEV) aracı tek bir ekosistemde birleştirerek ev elektriği ve günlük ulaşım giderlerinizin ne kadar düşebileceğini <strong>kendi rakamlarınızla modelleyin</strong>.
+          </p>
+
+          <!-- Live Highlight Stat Pills -->
+          <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-2xl mx-auto">
+            <div class="bg-white/90 backdrop-blur border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Varsayılan Senaryoda Tasarruf Oranı</div>
+              <div id="heroSavingsPct" class="mt-1 text-2xl sm:text-3xl font-extrabold text-emerald-600">%52,9</div>
+            </div>
+            <div class="bg-white/90 backdrop-blur border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Varsayılan Senaryoda Yıllık Tasarruf</div>
+              <div id="heroAnnualSavings" class="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">¥236.769</div>
+            </div>
+            <div class="bg-white/90 backdrop-blur border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Yıllık CO₂ Azaltımı</div>
+              <div id="heroCo2Saved" class="mt-1 text-2xl sm:text-3xl font-extrabold text-teal-600">~2.680 kg</div>
+            </div>
+          </div>
+
+          <!-- CTA Buttons -->
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a href="#hesaplayici" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition-all">
+              Kendi Tasarrufumu Hesapla
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+              </svg>
+            </a>
+            <a href="#enerji-akisi" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-sm sm:text-base transition-all">
+              Enerji Akışını İncele
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. INTERACTIVE ENERGY FLOW DIAGRAM ==================== -->
+    <section id="enerji-akisi" class="py-14 sm:py-20 bg-white border-y border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Canlı Mimari</span>
+            <h2 class="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">Gündüz &amp; Gece Enerji Akışı</h2>
+            <p class="mt-2 text-slate-600 max-w-2xl text-sm sm:text-base">
+              Sistem gün içinde güneşten gelen ücretsiz enerjiyi önceliklendirir; gece ise ucuz EV tarifesinden hem ev bataryasını hem de aracı doldurur.
+            </p>
+          </div>
+
+          <!-- Day / Night Toggle -->
+          <div class="inline-flex p-1.5 rounded-2xl bg-slate-100 border border-slate-200 self-start md:self-auto">
+            <button id="btnDayMode" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-white text-amber-700 shadow-sm">
+              ☀️ Gündüz Modu (Güneş + Batarya)
+            </button>
+            <button id="btnNightMode" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+              🌙 Gece Modu (EV Tarifesi)
+            </button>
+          </div>
+        </div>
+
+        <!-- Diagram Card -->
+        <div id="flowContainer" class="rounded-3xl border border-slate-200 bg-gradient-to-br from-amber-50/50 via-white to-emerald-50/40 p-5 sm:p-8 shadow-sm transition-colors duration-300">
+          <!-- Responsive SVG Energy Diagram -->
+          <div class="w-full overflow-hidden">
+            <svg viewBox="0 0 920 340" class="w-full h-auto" role="img" aria-label="Gündüz ve gece enerji akış şeması">
+              <!-- Connection Lines -->
+              <!-- Solar (top-left) -> Battery (center) -->
+              <path id="lineSolarToBat" d="M 210 82 C 300 82, 320 170, 385 170" fill="none" stroke="#f59e0b" stroke-width="4" class="flow-line" />
+              <!-- Grid (bottom-left) -> Battery (center) -->
+              <path id="lineGridToBat" d="M 210 258 C 300 258, 320 170, 385 170" fill="none" stroke="#3b82f6" stroke-width="4" class="flow-inactive" />
+              <!-- Battery (center) -> Home (top-right) -->
+              <path id="lineBatToHome" d="M 535 170 C 600 170, 620 82, 710 82" fill="none" stroke="#10b981" stroke-width="4" class="flow-line" />
+              <!-- Battery (center) -> V2H/PHEV (bottom-right) -->
+              <path id="lineBatToEv" d="M 535 170 C 600 170, 620 258, 710 258" fill="none" stroke="#0d9488" stroke-width="4" class="flow-line" />
+
+              <!-- Node 1: Solar Panels (Top Left) -->
+              <g transform="translate(20, 30)">
+                <rect id="nodeSolarBg" width="190" height="104" rx="18" fill="#fffbeb" stroke="#fcd34d" stroke-width="2" />
+                <text x="20" y="34" font-size="22">☀️</text>
+                <text x="52" y="34" font-size="14" font-weight="700" fill="#0f172a">Güneş Panelleri</text>
+                <text x="20" y="60" font-size="12" fill="#475569">2,9 kW Çatı Sistemi</text>
+                <text id="nodeSolarStatus" x="20" y="84" font-size="11.5" font-weight="600" fill="#b45309">Öz Tüketim Aktif (~2.700 kWh/yıl)</text>
+              </g>
+
+              <!-- Node 2: Grid (Bottom Left) -->
+              <g transform="translate(20, 206)">
+                <rect id="nodeGridBg" width="190" height="104" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+                <text x="20" y="34" font-size="22">⚡</text>
+                <text x="52" y="34" font-size="14" font-weight="700" fill="#0f172a">Şebeke (EV Planı)</text>
+                <text x="20" y="60" font-size="12" fill="#475569">Gündüz Pahalı / Gece Ucuz</text>
+                <text id="nodeGridStatus" x="20" y="84" font-size="11.5" font-weight="600" fill="#64748b">Gündüz Beklemede (~%15)</text>
+              </g>
+
+              <!-- Node 3: Tribrid Battery (Center) -->
+              <g transform="translate(385, 108)">
+                <rect id="nodeBatBg" width="150" height="124" rx="20" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5" />
+                <text x="75" y="36" text-anchor="middle" font-size="24">🔋</text>
+                <text x="75" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Tribrid Batarya</text>
+                <text x="75" y="83" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">19,9 kWh Depolama</text>
+                <text id="nodeBatStatus" x="75" y="106" text-anchor="middle" font-size="11" font-weight="600" fill="#059669">Öz Tüketim &amp; Besleme</text>
+              </g>
+
+              <!-- Node 4: Home Consumption (Top Right) -->
+              <g transform="translate(710, 30)">
+                <rect width="190" height="104" rx="18" fill="#ffffff" stroke="#a7f3d0" stroke-width="2" />
+                <text x="20" y="34" font-size="22">🏠</text>
+                <text x="52" y="34" font-size="14" font-weight="700" fill="#0f172a">Ev Tüketimi</text>
+                <text x="20" y="60" font-size="12" fill="#475569">Ortalama 16 kWh / gün</text>
+                <text id="nodeHomeStatus" x="20" y="84" font-size="11.5" font-weight="600" fill="#059669">Güneş + Bataryadan Beslenir</text>
+              </g>
+
+              <!-- Node 5: V2H & PHEV (Bottom Right) -->
+              <g transform="translate(710, 206)">
+                <rect width="190" height="104" rx="18" fill="#ffffff" stroke="#99f6e4" stroke-width="2" />
+                <text x="20" y="34" font-size="22">🚗</text>
+                <text x="52" y="34" font-size="14" font-weight="700" fill="#0f172a">V2H &amp; PHEV Araç</text>
+                <text x="20" y="60" font-size="12" fill="#475569">Günlük ~10 kWh Şarj</text>
+                <text id="nodeEvStatus" x="20" y="84" font-size="11.5" font-weight="600" fill="#0d9488">Güneş Fazlasıyla Destek</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Mode Explanation Strip -->
+          <div id="flowExplanation" class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 border-t border-slate-200/80 text-sm">
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-amber-700 mb-1">1. Güneş Önceliği</div>
+              <p class="text-slate-600">2,9 kW panellerden üretilen elektrik doğrudan ev yükünü karşılar, fazlası 19,9 kWh bataryada depolanır.</p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-emerald-700 mb-1">2. Pahalı Tarifeden Kaçış</div>
+              <p class="text-slate-600">Gündüz yüksek şebeke tarifesinden (~¥38/kWh) elektrik çekmek yerine bataryadaki ucuz enerji kullanılır.</p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-teal-700 mb-1">3. V2H Esnekliği</div>
+              <p class="text-slate-600">Elektrik kesintisinde veya yoğun tüketimde PHEV bataryası V2H üzerinden eve yedek güç sağlayabilir.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. INTERACTIVE SAVINGS CALCULATOR ==================== -->
+    <section id="hesaplayici" class="py-14 sm:py-20 bg-slate-50">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Section Header + Region Preset Switcher -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Gerçek Zamanlı Simülasyon</span>
+            <h2 class="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">İnteraktif Enerji &amp; Yakıt Tasarrufu Hesaplayıcı</h2>
+            <p class="mt-2 text-slate-600 text-sm sm:text-base max-w-2xl">
+              Dizel veya benzinli araç seçeneğini, akaryakıt fiyatını ve ev tüketim değerlerinizi değiştirerek tasarrufunuzu anlık hesaplayın.
+            </p>
+          </div>
+
+          <!-- Region / Currency Presets -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 mr-1">Bölge / Para Birimi:</span>
+            <button type="button" data-region="JP" class="region-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all bg-slate-900 text-white border-slate-900 shadow-sm">
+              🇯🇵 Japonya (¥)
+            </button>
+            <button type="button" data-region="TR" class="region-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+              🇹🇷 Türkiye (₺)
+            </button>
+            <button type="button" data-region="EU" class="region-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+              🇪🇺 Avrupa (€)
+            </button>
+          </div>
+        </div>
+
+        <!-- Calculator Grid: Left Controls (5 cols) | Right Results (7 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT PANEL: INPUTS -->
+          <div class="lg:col-span-5 space-y-5">
+
+            <!-- Card 1: Vehicle & Fuel Selection -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">⛽</span>
+                  Karşılaştırılan Araç &amp; Akaryakıt
+                </h3>
+                <button id="btnResetDefaults" type="button" class="text-xs font-semibold text-slate-500 hover:text-emerald-700 underline underline-offset-2">
+                  Varsayılana Dön
+                </button>
+              </div>
+
+              <!-- Fuel Type Segmented Toggle -->
+              <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 mb-5">
+                <button id="btnFuelDiesel" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                  <span>🛢️</span> Dizel Araç
+                </button>
+                <button id="btnFuelPetrol" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                  <span>⛽</span> Benzinli Araç
+                </button>
+              </div>
+
+              <!-- Fuel Price Controls (Slider + Direct Number Input + Quick Chips) -->
+              <div class="mb-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <label for="inputFuelPrice" class="text-sm font-semibold text-slate-700">Akaryakıt Fiyatı (<span id="fuelTypeLabel">Dizel</span>)</label>
+                  <div class="flex items-center gap-1.5">
+                    <span id="fuelPriceCurrencyPrefix" class="text-sm font-bold text-slate-500">¥</span>
+                    <input id="inputFuelPrice" type="number" step="1" min="1" class="w-24 px-2.5 py-1.5 text-right text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" value="155" />
+                    <span class="text-xs font-medium text-slate-500">/ L</span>
+                  </div>
+                </div>
+                <input id="sliderFuelPrice" type="range" min="100" max="260" step="1" value="155" class="w-full" />
+
+                <!-- Quick Price Chips -->
+                <div id="fuelPriceChips" class="mt-2.5 flex flex-wrap gap-1.5">
+                  <!-- Populated dynamically by JS -->
+                </div>
+              </div>
+
+              <!-- City Fuel Economy Slider -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="sliderCityKmPerL" class="text-sm font-medium text-slate-700">Şehir içi yakıt tüketimi</label>
+                  <div class="text-right">
+                    <span id="valCityKmPerL" class="text-sm font-bold text-slate-900">12,5 km/L</span>
+                    <span id="valCityLPer100" class="ml-1.5 text-xs font-medium text-slate-500">(8,0 L/100km)</span>
+                  </div>
+                </div>
+                <input id="sliderCityKmPerL" type="range" min="6" max="22" step="0.5" value="12.5" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Card 2: Home, Solar, Battery & Tariff Sliders -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm">⚡</span>
+                Ev, Güneş, Batarya &amp; Elektrik Tarifesi
+              </h3>
+
+              <!-- Daily Home kWh -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderHomeKwh" class="text-sm font-medium text-slate-700">Günlük ev elektriği</label>
+                  <span id="valHomeKwh" class="text-sm font-bold text-slate-900">16 kWh</span>
+                </div>
+                <input id="sliderHomeKwh" type="range" min="6" max="35" step="1" value="16" class="w-full" />
+              </div>
+
+              <!-- Daily EV Charge kWh -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderEvKwh" class="text-sm font-medium text-slate-700">Günlük araç şarjı</label>
+                  <div class="text-right">
+                    <span id="valEvKwh" class="text-sm font-bold text-slate-900">10 kWh</span>
+                    <span id="valAnnualEvKm" class="ml-1 text-xs text-emerald-700 font-medium">(~16.425 km/yıl)</span>
+                  </div>
+                </div>
+                <input id="sliderEvKwh" type="range" min="2" max="25" step="1" value="10" class="w-full" />
+              </div>
+
+              <!-- Solar Panel Power kW -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderSolarKw" class="text-sm font-medium text-slate-700">Güneş paneli gücü</label>
+                  <div class="text-right">
+                    <span id="valSolarKw" class="text-sm font-bold text-amber-600">2,9 kW</span>
+                    <span id="valSolarKwh" class="ml-1 text-xs text-slate-500">(~2.697 kWh/yıl)</span>
+                  </div>
+                </div>
+                <input id="sliderSolarKw" type="range" min="0" max="10" step="0.1" value="2.9" class="w-full" />
+              </div>
+
+              <!-- Standard Day Tariff -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderStdRate" class="text-sm font-medium text-slate-700">Gündüz standart tarife</label>
+                  <span id="valStdRate" class="text-sm font-bold text-slate-900">¥38 / kWh</span>
+                </div>
+                <input id="sliderStdRate" type="range" min="20" max="60" step="1" value="38" class="w-full" />
+              </div>
+
+              <!-- Night EV Tariff -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderNightRate" class="text-sm font-medium text-slate-700">Gece EV tarifesi</label>
+                  <span id="valNightRate" class="text-sm font-bold text-emerald-700">¥24 / kWh</span>
+                </div>
+                <input id="sliderNightRate" type="range" min="10" max="45" step="1" value="24" class="w-full" />
+              </div>
+
+              <!-- Night Shift % -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderNightShift" class="text-sm font-medium text-slate-700">Batarya ile geceye kaydırma</label>
+                  <span id="valNightShift" class="text-sm font-bold text-slate-900">%85</span>
+                </div>
+                <input id="sliderNightShift" type="range" min="0" max="95" step="5" value="85" class="w-full" />
+              </div>
+
+              <!-- Years -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="sliderYears" class="text-sm font-medium text-slate-700">Hesaplama süresi</label>
+                  <span id="valYears" class="text-sm font-bold text-slate-900">10 Yıl</span>
+                </div>
+                <input id="sliderYears" type="range" min="1" max="20" step="1" value="10" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Card 3: Collapsible Highway & Payback Panel -->
+            <details class="bg-white rounded-3xl border border-slate-200 shadow-sm group">
+              <summary class="list-none cursor-pointer p-5 sm:p-6 flex items-center justify-between">
+                <span class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm">🛣️</span>
+                  Uzun Otoyol Sürüşü &amp; Amortisman (Opsiyonel)
+                </span>
+                <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <div class="px-5 pb-6 sm:px-6 space-y-5 border-t border-slate-100 pt-4">
+                <!-- Highway km -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="sliderHighwayKm" class="text-sm font-medium text-slate-700">Yıllık uzun otoyol sürüşü</label>
+                    <span id="valHighwayKm" class="text-sm font-bold text-slate-900">0 km</span>
+                  </div>
+                  <input id="sliderHighwayKm" type="range" min="0" max="15000" step="500" value="0" class="w-full" />
+                  <div class="mt-2 flex items-center justify-between">
+                    <span class="text-xs text-slate-500">PHEV Save Mode: ~13,5 km/L benzin</span>
+                    <button id="btnAddHighway" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors">
+                      + 3.500 km ekle
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Optional Net Investment for Payback -->
+                <div>
+                  <label for="inputInvestment" class="block text-sm font-medium text-slate-700 mb-1.5">
+                    Teşvik sonrası net sistem yatırımı (<span id="investCurrencyLabel">¥</span>)
+                  </label>
+                  <input id="inputInvestment" type="number" min="0" step="50000" placeholder="Örn: 1800000" class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <div id="paybackResultBox" class="hidden mt-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                    Tahmini kendini amorti etme süresi: <strong id="valPaybackYears">—</strong>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- RIGHT PANEL: LIVE OUTPUTS, CHARTS & TABLE -->
+          <div class="lg:col-span-7 space-y-6">
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="bg-gradient-to-br from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-sm">
+                <div class="text-xs font-medium text-emerald-100">Tasarruf Oranı</div>
+                <div id="kpiPct" class="mt-1 text-2xl sm:text-3xl font-extrabold">%52,9</div>
+                <div id="kpiFuelBadge" class="mt-1 text-[11px] text-emerald-100/90">Dizel araca göre</div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">Yıllık Net Tasarruf</div>
+                <div id="kpiAnnual" class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900">¥236.769</div>
+                <div class="mt-1 text-[11px] text-emerald-600 font-medium">İşletme kazancı</div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">Aylık Ortalama</div>
+                <div id="kpiMonthly" class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900">¥19.731</div>
+                <div class="mt-1 text-[11px] text-slate-500">Fatura + yakıt farkı</div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div id="kpiTotalLabel" class="text-xs font-medium text-slate-500">10 Yıllık Toplam</div>
+                <div id="kpiTotal" class="mt-1 text-xl sm:text-2xl font-extrabold text-emerald-700">¥2.367.690</div>
+                <div id="kpiCo2" class="mt-1 text-[11px] text-teal-700 font-medium">~2.680 kg CO₂/yıl</div>
+              </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <!-- Cumulative Cost Line Chart -->
+              <div class="xl:col-span-7 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Kümülatif Maliyet Karşılaştırması</h3>
+                    <p class="text-xs text-slate-500">Eski düzen vs. Yeni sistem (1–<span id="chartYearsLabel">10</span> yıl)</p>
+                  </div>
+                </div>
+                <div class="relative h-64 w-full">
+                  <canvas id="cumulativeChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Savings Breakdown Doughnut Chart -->
+              <div class="xl:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col">
+                <div class="mb-3">
+                  <h3 class="text-sm font-bold text-slate-900">Yıllık Tasarruf Dağılımı</h3>
+                  <p class="text-xs text-slate-500">Kazancın kaynaklara göre payı</p>
+                </div>
+                <div class="relative h-56 w-full flex-1">
+                  <canvas id="breakdownChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Detailed Annual Comparison Table -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Yıllık Maliyet Karşılaştırma Tablosu</h3>
+                <span id="tableSubtitle" class="text-xs font-medium text-slate-500">Dizel + Şebeke vs. PHEV + Güneş + Batarya</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                    <tr>
+                      <th class="px-5 py-3 font-semibold">Kalem</th>
+                      <th class="px-4 py-3 font-semibold text-right">Eski Düzen</th>
+                      <th class="px-4 py-3 font-semibold text-right">Yeni Sistem</th>
+                      <th class="px-5 py-3 font-semibold text-right">Yıllık Fark</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tr>
+                      <td class="px-5 py-3.5 font-medium">Ev Elektriği (+ Sabit Ücret)</td>
+                      <td id="tblOldHome" class="px-4 py-3.5 text-right font-medium">—</td>
+                      <td id="tblNewGrid" class="px-4 py-3.5 text-right font-medium text-emerald-700">—</td>
+                      <td class="px-5 py-3.5 text-right text-xs text-slate-400">Toplam elektrik</td>
+                    </tr>
+                    <tr>
+                      <td class="px-5 py-3.5 font-medium">Günlük Şehir İçi Yakıt / Şarj</td>
+                      <td id="tblOldCityFuel" class="px-4 py-3.5 text-right font-medium">—</td>
+                      <td class="px-4 py-3.5 text-right text-xs font-medium text-emerald-600">Elektrik faturasına dahil</td>
+                      <td class="px-5 py-3.5 text-right text-xs text-slate-400">EV ile karşılanır</td>
+                    </tr>
+                    <tr id="tblHighwayRow" class="hidden">
+                      <td class="px-5 py-3.5 font-medium">Uzun Otoyol Yakıtı</td>
+                      <td id="tblOldHighway" class="px-4 py-3.5 text-right font-medium">—</td>
+                      <td id="tblNewHighway" class="px-4 py-3.5 text-right font-medium">—</td>
+                      <td id="tblDiffHighway" class="px-5 py-3.5 text-right font-semibold">—</td>
+                    </tr>
+                    <tr class="bg-slate-50/80 font-bold text-slate-900">
+                      <td class="px-5 py-3.5">Toplam Yıllık Gider</td>
+                      <td id="tblOldTotal" class="px-4 py-3.5 text-right">—</td>
+                      <td id="tblNewTotal" class="px-4 py-3.5 text-right text-emerald-700">—</td>
+                      <td id="tblDiffTotal" class="px-5 py-3.5 text-right text-emerald-700">—</td>
+                    </tr>
+                    <tr class="bg-emerald-50/40 font-semibold text-slate-800">
+                      <td class="px-5 py-3.5">Aylık Ortalama</td>
+                      <td id="tblOldMonthly" class="px-4 py-3.5 text-right">—</td>
+                      <td id="tblNewMonthly" class="px-4 py-3.5 text-right text-emerald-700">—</td>
+                      <td id="tblDiffMonthly" class="px-5 py-3.5 text-right text-emerald-700">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SYSTEM ARCHITECTURE & METHODOLOGY ==================== -->
+    <section id="sistem-mimarisi" class="py-14 sm:py-20 bg-white border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-10">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Sistem Mimarisi</span>
+          <h2 class="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">Tasarrufun Üç Temel Sütunu</h2>
+          <p class="mt-2 text-slate-600 text-sm sm:text-base">
+            Her bileşen tek başına fayda sağlar; ancak birlikte çalıştıklarında öz tüketim ve tarife arbitrajı maksimum verimliliğe ulaşır.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Pillar 1 -->
+          <div class="rounded-3xl border border-slate-200 bg-slate-50/60 p-6 hover:border-amber-300 transition-colors">
+            <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl mb-4">☀️</div>
+            <h3 class="text-lg font-bold text-slate-900">Güneş Panelleri (Öz Tüketim)</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              2,9 kW çatı sisteminin toplam üretim tahmini yılda yaklaşık 3.442 kWh; hesaplayıcı bunun yaklaşık 2.700 kWh'lik kısmını net öz tüketim sayar. Yüksek kapasiteli batarya sayesinde üretilen enerji şebekeye ucuza satılmak yerine %90 üzerinde doğrudan evde ve araçta kullanılır.
+            </p>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="rounded-3xl border border-slate-200 bg-slate-50/60 p-6 hover:border-emerald-300 transition-colors">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-4">🔋</div>
+            <h3 class="text-lg font-bold text-slate-900">Tribrid Batarya &amp; Tarife Arbitrajı</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              19,9 kWh ev bataryası, gündüz pahalı elektrik tarifesi yerine gece ucuz EV tarifesinden şarj olarak şebeke tüketiminin yaklaşık %85'ini düşük fiyatlı dilime kaydırır.
+            </p>
+          </div>
+
+          <!-- Pillar 3 -->
+          <div class="rounded-3xl border border-slate-200 bg-slate-50/60 p-6 hover:border-teal-300 transition-colors">
+            <div class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl mb-4">🚗</div>
+            <h3 class="text-lg font-bold text-slate-900">PHEV + V2H Entegrasyonu</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Şehir içi sürüşlerin tamamı gece tarifesi ve güneş enerjisiyle elektrikli olarak yapılır. Uzun yolda benzinli hibrit esnekliği korunurken, V2H ile araç gerektiğinde eve yedek güç verebilir.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-slate-900 text-slate-400 py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-slate-800">
+        <div>
+          <div class="text-white font-bold text-lg tracking-tight">enerji.feridun.info</div>
+          <p class="mt-1 text-xs text-slate-400 max-w-xl leading-relaxed">
+            Hesaplama varsayımları: Güneş paneli net öz tüketimi ~930 kWh/kW/yıl (toplam üretim tahmini ~1.187 kWh/kW/yıl, yani 2,9 kW için ~3.442 kWh; aradaki fark şebekeye satış ve kayıplardır), PHEV elektrikli sürüş verimliliği 4,5 km/kWh, batarya çevrim kaybı tam kullanımda %6,5, PHEV otoyol Save Mode tüketimi ~13,5 km/L benzin olarak modellenmiştir. Sonuçlar bir modeldir, garanti değildir; yatırım alanına araç değişim maliyeti dahil değildir. Girdiğiniz değerler tarayıcınızdan çıkmaz.
+          </p>
+        </div>
+        <a href="#hesaplayici" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
+          Yukarı Çık &amp; Hesapla ↑
+        </a>
+      </div>
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <span>enerji.feridun.info — Tokyo'daki bir evin enerji defteri. Yalnızca aylık toplamlar; canlı veri yok, kişisel bilgi yok. <a href="./" class="underline">Ana sayfa</a> · <a href="gunluk.html" class="underline">Montaj günlüğü</a> · <a href="ekonomi.html" class="underline">Ekonomi</a></span>
+        <span>Gerçek faturalar mevsimsel güneşlenme ve tarife değişikliklerine göre farklılık gösterebilir.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Region / Currency Presets
+      const REGIONS = {
+        JP: {
+          code: 'JP',
+          symbol: '¥',
+          decimals: 0,
+          stdRate: 38,
+          nightRate: 24,
+          rateMin: 15,
+          rateMax: 65,
+          rateStep: 1,
+          fixedFee: 21600,
+          dieselPrice: 155,
+          petrolPrice: 175,
+          fuelMin: 100,
+          fuelMax: 260,
+          fuelStep: 1,
+          chips: [140, 155, 175, 195, 210],
+          investPlaceholder: 'Örn: 1800000'
+        },
+        TR: {
+          code: 'TR',
+          symbol: '₺',
+          decimals: 0,
+          stdRate: 4.2,
+          nightRate: 2.1,
+          rateMin: 1.0,
+          rateMax: 10.0,
+          rateStep: 0.1,
+          fixedFee: 0,
+          dieselPrice: 46,
+          petrolPrice: 45,
+          fuelMin: 30,
+          fuelMax: 80,
+          fuelStep: 0.5,
+          chips: [40, 45, 46, 52, 60],
+          investPlaceholder: 'Örn: 450000'
+        },
+        EU: {
+          code: 'EU',
+          symbol: '€',
+          decimals: 0,
+          stdRate: 0.36,
+          nightRate: 0.20,
+          rateMin: 0.10,
+          rateMax: 0.70,
+          rateStep: 0.01,
+          fixedFee: 180,
+          dieselPrice: 1.65,
+          petrolPrice: 1.78,
+          fuelMin: 1.10,
+          fuelMax: 2.80,
+          fuelStep: 0.01,
+          chips: [1.45, 1.65, 1.78, 2.00, 2.25],
+          investPlaceholder: 'Örn: 14000'
+        }
+      };
+
+      // Vehicle Fuel Type Defaults
+      const FUEL_DEFAULTS = {
+        diesel: {
+          label: 'Dizel',
+          cityKmPerL: 12.5,
+          highwayKmPerL: 18.0,
+          co2PerLiter: 2.68 // kg CO2 / L diesel
+        },
+        petrol: {
+          label: 'Benzin',
+          cityKmPerL: 10.0,
+          highwayKmPerL: 14.0,
+          co2PerLiter: 2.31 // kg CO2 / L petrol
+        }
+      };
+
+      // Application State
+      let state = {
+        region: 'JP',
+        fuelType: 'diesel',
+        fuelPrice: 155,
+        cityKmPerL: 12.5,
+        homeKwh: 16,
+        evKwh: 10,
+        solarKw: 2.9,
+        stdRate: 38,
+        nightRate: 24,
+        nightShiftPct: 85,
+        years: 10,
+        highwayKm: 0,
+        investment: 0
+      };
+
+      // Chart.js instances
+      let cumulativeChart = null;
+      let breakdownChart = null;
+
+      // DOM Elements
+      const el = (id) => document.getElementById(id);
+
+      // Format Currency in Turkish Locale
+      function formatCurrency(value, showDecimals = false) {
+        const reg = REGIONS[state.region];
+        const absVal = Math.abs(value);
+        const formatted = absVal.toLocaleString('tr-TR', {
+          minimumFractionDigits: showDecimals ? (reg.rateStep < 1 ? 2 : 0) : 0,
+          maximumFractionDigits: showDecimals ? (reg.rateStep < 1 ? 2 : 0) : 0
+        });
+        return (value < 0 ? '-' : '') + reg.symbol + formatted;
+      }
+
+      function formatRate(value) {
+        const reg = REGIONS[state.region];
+        const digits = reg.rateStep < 0.1 ? 2 : (reg.rateStep < 1 ? 1 : 0);
+        return reg.symbol + value.toLocaleString('tr-TR', {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        });
+      }
+
+      function formatFuelPrice(value) {
+        const reg = REGIONS[state.region];
+        const digits = reg.fuelStep < 0.1 ? 2 : (reg.fuelStep < 1 ? 1 : 0);
+        return reg.symbol + value.toLocaleString('tr-TR', {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        });
+      }
+
+      // Render Quick Fuel Price Chips
+      function renderFuelChips() {
+        const reg = REGIONS[state.region];
+        const container = el('fuelPriceChips');
+        container.innerHTML = '';
+        reg.chips.forEach((price) => {
+          const isActive = Math.abs(state.fuelPrice - price) < 0.005;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = formatFuelPrice(price);
+          btn.className = isActive
+            ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition-all'
+            : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+          btn.addEventListener('click', () => {
+            state.fuelPrice = price;
+            el('sliderFuelPrice').value = price;
+            el('inputFuelPrice').value = price;
+            renderFuelChips();
+            recalculate();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      // Apply Region Preset
+      function applyRegion(regionCode) {
+        const reg = REGIONS[regionCode];
+        state.region = regionCode;
+        state.stdRate = reg.stdRate;
+        state.nightRate = reg.nightRate;
+        state.fuelPrice = state.fuelType === 'diesel' ? reg.dieselPrice : reg.petrolPrice;
+
+        // Update Region Buttons UI
+        document.querySelectorAll('.region-btn').forEach((btn) => {
+          const active = btn.dataset.region === regionCode;
+          btn.className = active
+            ? 'region-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'region-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+        });
+
+        // Update slider bounds for fuel price & tariffs
+        const sFuel = el('sliderFuelPrice');
+        sFuel.min = reg.fuelMin;
+        sFuel.max = reg.fuelMax;
+        sFuel.step = reg.fuelStep;
+        sFuel.value = state.fuelPrice;
+
+        const iFuel = el('inputFuelPrice');
+        iFuel.step = reg.fuelStep;
+        iFuel.value = state.fuelPrice;
+        el('fuelPriceCurrencyPrefix').textContent = reg.symbol;
+        el('investCurrencyLabel').textContent = reg.symbol;
+        el('inputInvestment').placeholder = reg.investPlaceholder;
+
+        const sStd = el('sliderStdRate');
+        sStd.min = reg.rateMin;
+        sStd.max = reg.rateMax;
+        sStd.step = reg.rateStep;
+        sStd.value = state.stdRate;
+
+        const sNight = el('sliderNightRate');
+        sNight.min = reg.rateMin;
+        sNight.max = reg.rateMax;
+        sNight.step = reg.rateStep;
+        sNight.value = state.nightRate;
+
+        renderFuelChips();
+        recalculate();
+      }
+
+      // Apply Fuel Type (Diesel vs Petrol)
+      function applyFuelType(type) {
+        state.fuelType = type;
+        const reg = REGIONS[state.region];
+        const fDef = FUEL_DEFAULTS[type];
+
+        state.fuelPrice = type === 'diesel' ? reg.dieselPrice : reg.petrolPrice;
+        state.cityKmPerL = fDef.cityKmPerL;
+
+        // Update Toggle Buttons
+        el('btnFuelDiesel').className = type === 'diesel'
+          ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm'
+          : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+        el('btnFuelPetrol').className = type === 'petrol'
+          ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm'
+          : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+        el('fuelTypeLabel').textContent = fDef.label;
+        el('sliderFuelPrice').value = state.fuelPrice;
+        el('inputFuelPrice').value = state.fuelPrice;
+        el('sliderCityKmPerL').value = state.cityKmPerL;
+
+        renderFuelChips();
+        recalculate();
+      }
+
+      // Core Mathematical Calculation & UI Update
+      function recalculate() {
+        const reg = REGIONS[state.region];
+        const fDef = FUEL_DEFAULTS[state.fuelType];
+
+        // 1. Update slider readouts
+        el('valCityKmPerL').textContent = state.cityKmPerL.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km/L';
+        const lPer100 = 100 / state.cityKmPerL;
+        el('valCityLPer100').textContent = '(' + lPer100.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' L/100km)';
+
+        el('valHomeKwh').textContent = state.homeKwh + ' kWh';
+        const annualEvKm = Math.round(state.evKwh * 365 * 4.5);
+        el('valEvKwh').textContent = state.evKwh + ' kWh';
+        el('valAnnualEvKm').textContent = '(~' + annualEvKm.toLocaleString('tr-TR') + ' km/yıl)';
+
+        const solarSelfKwh = state.solarKw * 930;
+        el('valSolarKw').textContent = state.solarKw.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kW';
+        el('valSolarKwh').textContent = '(~' + Math.round(solarSelfKwh).toLocaleString('tr-TR') + ' kWh/yıl)';
+
+        el('valStdRate').textContent = formatRate(state.stdRate) + ' / kWh';
+        el('valNightRate').textContent = formatRate(state.nightRate) + ' / kWh';
+        el('valNightShift').textContent = '%' + state.nightShiftPct;
+        el('valYears').textContent = state.years + ' Yıl';
+        el('valHighwayKm').textContent = state.highwayKm.toLocaleString('tr-TR') + ' km';
+
+        // 2. Old System Costs
+        const oldHomeElec = state.homeKwh * 365 * state.stdRate + reg.fixedFee;
+        const oldCityLiters = annualEvKm / state.cityKmPerL;
+        const oldCityFuel = oldCityLiters * state.fuelPrice;
+        const oldHighwayFuel = (state.highwayKm / fDef.highwayKmPerL) * state.fuelPrice;
+        const oldTotal = oldHomeElec + oldCityFuel + oldHighwayFuel;
+
+        // 3. New System Costs
+        const totalDemandKwh = (state.homeKwh + state.evKwh) * 365;
+        const effectiveSolarKwh = Math.min(totalDemandKwh, solarSelfKwh);
+        const netGridKwh = Math.max(0, totalDemandKwh - effectiveSolarKwh);
+
+        // Battery round-trip loss factor (~6.5% when battery & solar active, scales cleanly to 1.0 when 0)
+        const activeBatteryWeight = Math.min(1, (state.nightShiftPct / 85) * 0.7 + (state.solarKw > 0 ? 0.3 : 0));
+        const lossFactor = 1 + 0.065 * activeBatteryWeight;
+
+        const nightShare = state.nightShiftPct / 100;
+        const blendedRate = nightShare * state.nightRate + (1 - nightShare) * state.stdRate;
+        const newGridElec = netGridKwh * lossFactor * blendedRate + reg.fixedFee;
+
+        // PHEV Highway Save Mode (~13.5 km/L petrol)
+        const highwayPetrolPrice = state.fuelType === 'petrol'
+          ? state.fuelPrice
+          : state.fuelPrice * (reg.petrolPrice / reg.dieselPrice);
+        const newHighwayFuel = (state.highwayKm / 13.5) * highwayPetrolPrice;
+
+        const newTotal = newGridElec + newHighwayFuel;
+
+        // 4. Savings & CO2
+        const annualSavings = oldTotal - newTotal;
+        const savingsPct = oldTotal > 0 ? (annualSavings / oldTotal) * 100 : 0;
+        const monthlySavings = annualSavings / 12;
+        const totalMultiYearSavings = annualSavings * state.years;
+
+        // Estimated CO2 reduction (kg/year): saved city fuel CO2 + solar offset CO2 (0.42 kg/kWh grid) - extra grid EV CO2
+        const co2SavedKg = Math.max(0, Math.round(
+          oldCityLiters * fDef.co2PerLiter + effectiveSolarKwh * 0.42 - (state.evKwh * 365 * 0.25)
+        ));
+
+        // 5. Breakdown Components (algebraically exact sum for operating savings)
+        const evSavings = oldCityFuel - (state.evKwh * 365 * blendedRate * lossFactor);
+        const solarSavings = effectiveSolarKwh * blendedRate * lossFactor;
+        const arbitrageSavings = (state.homeKwh * 365 * state.stdRate) - (state.homeKwh * 365 * blendedRate * lossFactor);
+        const highwayDiff = oldHighwayFuel - newHighwayFuel; // can be negative vs diesel
+
+        // 6. Update Hero & KPI Cards
+        const pctStr = '%' + savingsPct.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        el('heroSavingsPct').textContent = pctStr;
+        el('heroAnnualSavings').textContent = formatCurrency(annualSavings);
+        el('heroCo2Saved').textContent = '~' + co2SavedKg.toLocaleString('tr-TR') + ' kg';
+
+        el('kpiPct').textContent = pctStr;
+        el('kpiFuelBadge').textContent = fDef.label + ' araca göre';
+        el('kpiAnnual').textContent = formatCurrency(annualSavings);
+        el('kpiMonthly').textContent = formatCurrency(monthlySavings);
+        el('kpiTotalLabel').textContent = state.years + ' Yıllık Toplam';
+        el('kpiTotal').textContent = formatCurrency(totalMultiYearSavings);
+        el('kpiCo2').textContent = '~' + co2SavedKg.toLocaleString('tr-TR') + ' kg CO₂/yıl';
+
+        // 7. Update Payback Period if investment entered
+        const paybackBox = el('paybackResultBox');
+        if (state.investment > 0 && annualSavings > 0) {
+          const paybackYears = state.investment / annualSavings;
+          el('valPaybackYears').textContent = paybackYears.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' yıl';
+          paybackBox.classList.remove('hidden');
+        } else {
+          paybackBox.classList.add('hidden');
+        }
+
+        // 8. Update Comparison Table
+        el('tableSubtitle').textContent = fDef.label + ' + Şebeke vs. PHEV + Güneş + Batarya';
+        el('tblOldHome').textContent = formatCurrency(oldHomeElec);
+        el('tblNewGrid').textContent = formatCurrency(newGridElec);
+        el('tblOldCityFuel').textContent = formatCurrency(oldCityFuel);
+
+        const highwayRow = el('tblHighwayRow');
+        if (state.highwayKm > 0) {
+          highwayRow.classList.remove('hidden');
+          el('tblOldHighway').textContent = formatCurrency(oldHighwayFuel);
+          el('tblNewHighway').textContent = formatCurrency(newHighwayFuel);
+          const diffH = newHighwayFuel - oldHighwayFuel;
+          el('tblDiffHighway').textContent = (diffH > 0 ? '+' : '') + formatCurrency(diffH);
+          el('tblDiffHighway').className = diffH > 0
+            ? 'px-5 py-3.5 text-right font-semibold text-amber-600'
+            : 'px-5 py-3.5 text-right font-semibold text-emerald-700';
+        } else {
+          highwayRow.classList.add('hidden');
+        }
+
+        el('tblOldTotal').textContent = formatCurrency(oldTotal);
+        el('tblNewTotal').textContent = formatCurrency(newTotal);
+        el('tblDiffTotal').textContent = formatCurrency(-annualSavings);
+
+        el('tblOldMonthly').textContent = formatCurrency(oldTotal / 12);
+        el('tblNewMonthly').textContent = formatCurrency(newTotal / 12);
+        el('tblDiffMonthly').textContent = formatCurrency(-monthlySavings);
+
+        // 9. Update Charts
+        el('chartYearsLabel').textContent = state.years;
+        updateCharts(oldTotal, newTotal, evSavings, solarSavings, arbitrageSavings, highwayDiff);
+      }
+
+      // Update / Initialize Chart.js Charts
+      function updateCharts(oldAnnual, newAnnual, evSav, solarSav, arbSav, highwayDiff) {
+        const labels = [];
+        const oldSeries = [];
+        const newSeries = [];
+
+        for (let y = 1; y <= state.years; y++) {
+          labels.push(y + '. Yıl');
+          oldSeries.push(Math.round(oldAnnual * y));
+          newSeries.push(Math.round(newAnnual * y));
+        }
+
+        const reg = REGIONS[state.region];
+
+        // 1. Cumulative Line Chart
+        if (cumulativeChart) {
+          cumulativeChart.data.labels = labels;
+          cumulativeChart.data.datasets[0].label = 'Eski Düzen (' + FUEL_DEFAULTS[state.fuelType].label + ' + Şebeke)';
+          cumulativeChart.data.datasets[0].data = oldSeries;
+          cumulativeChart.data.datasets[1].data = newSeries;
+          cumulativeChart.update();
+        } else {
+          const ctx1 = el('cumulativeChart').getContext('2d');
+          cumulativeChart = new Chart(ctx1, {
+            type: 'line',
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: 'Eski Düzen (Dizel + Şebeke)',
+                  data: oldSeries,
+                  borderColor: '#64748b',
+                  backgroundColor: 'rgba(100, 116, 139, 0.08)',
+                  borderWidth: 2.5,
+                  borderDash: [6, 4],
+                  tension: 0.25,
+                  pointRadius: 3,
+                  fill: false
+                },
+                {
+                  label: 'Yeni Sistem (PHEV + Güneş + Batarya)',
+                  data: newSeries,
+                  borderColor: '#059669',
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  borderWidth: 3,
+                  tension: 0.25,
+                  pointRadius: 3.5,
+                  fill: true
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { boxWidth: 12, usePointStyle: true, font: { family: 'Inter', size: 11 } }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ctx.dataset.label + ': ' + formatCurrency(ctx.parsed.y)
+                  }
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  grid: { color: '#f1f5f9' },
+                  ticks: {
+                    font: { family: 'Inter', size: 11 },
+                    callback: (v) => reg.symbol + Number(v).toLocaleString('tr-TR')
+                  }
+                },
+                x: {
+                  grid: { display: false },
+                  ticks: { font: { family: 'Inter', size: 11 } }
+                }
+              }
+            }
+          });
+        }
+
+        // 2. Breakdown Doughnut Chart
+        const bLabels = ['Yakıttan Elektriğe', 'Güneş Öz Tüketimi', 'Batarya Arbitrajı'];
+        const bData = [
+          Math.max(0, Math.round(evSav)),
+          Math.max(0, Math.round(solarSav)),
+          Math.max(0, Math.round(arbSav))
+        ];
+        const bColors = ['#059669', '#f59e0b', '#0ea5e9'];
+
+        if (state.highwayKm > 0 && highwayDiff > 0) {
+          bLabels.push('Uzun Yol Tasarrufu');
+          bData.push(Math.round(highwayDiff));
+          bColors.push('#14b8a6');
+        }
+
+        if (breakdownChart) {
+          breakdownChart.data.labels = bLabels;
+          breakdownChart.data.datasets[0].data = bData;
+          breakdownChart.data.datasets[0].backgroundColor = bColors;
+          breakdownChart.update();
+        } else {
+          const ctx2 = el('breakdownChart').getContext('2d');
+          breakdownChart = new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+              labels: bLabels,
+              datasets: [{
+                data: bData,
+                backgroundColor: bColors,
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                hoverOffset: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { boxWidth: 11, usePointStyle: true, padding: 12, font: { family: 'Inter', size: 11 } }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ctx.label + ': ' + formatCurrency(ctx.parsed) + '/yıl'
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // Energy Flow Day / Night Toggle
+      function setFlowMode(mode) {
+        const isDay = mode === 'day';
+        el('btnDayMode').className = isDay
+          ? 'px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-white text-amber-700 shadow-sm'
+          : 'px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+        el('btnNightMode').className = !isDay
+          ? 'px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-slate-900 text-white shadow-sm'
+          : 'px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+        el('flowContainer').className = isDay
+          ? 'rounded-3xl border border-slate-200 bg-gradient-to-br from-amber-50/50 via-white to-emerald-50/40 p-5 sm:p-8 shadow-sm transition-colors duration-300'
+          : 'rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-100 via-white to-blue-50/50 p-5 sm:p-8 shadow-sm transition-colors duration-300';
+
+        // SVG Flow Lines
+        el('lineSolarToBat').setAttribute('class', isDay ? 'flow-line' : 'flow-inactive');
+        el('lineGridToBat').setAttribute('class', isDay ? 'flow-inactive' : 'flow-line');
+        el('lineBatToHome').setAttribute('class', 'flow-line');
+        el('lineBatToEv').setAttribute('class', 'flow-line');
+
+        // SVG Status Texts
+        el('nodeSolarStatus').textContent = isDay ? 'Öz Tüketim Aktif (~2.700 kWh/yıl)' : 'Gece Üretim Yok (0 kW)';
+        el('nodeSolarStatus').setAttribute('fill', isDay ? '#b45309' : '#94a3b8');
+
+        el('nodeGridStatus').textContent = isDay ? 'Gündüz Beklemede (~%15)' : 'Ucuz Gece Tarifesi Aktif!';
+        el('nodeGridStatus').setAttribute('fill', isDay ? '#64748b' : '#2563eb');
+
+        el('nodeBatStatus').textContent = isDay ? 'Öz Tüketim & Besleme' : 'Gece Tarifesiyle Şarj Olur';
+        el('nodeHomeStatus').textContent = isDay ? 'Güneş + Bataryadan Beslenir' : 'Ucuz Gece Enerjisiyle Çalışır';
+        el('nodeEvStatus').textContent = isDay ? 'Güneş Fazlasıyla Destek' : 'Gece Ucuz Tarifeyle Tam Şarj';
+
+        // Explanation Cards
+        el('flowExplanation').innerHTML = isDay
+          ? `
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-amber-700 mb-1">1. Güneş Önceliği</div>
+              <p class="text-slate-600">2,9 kW panellerden üretilen elektrik doğrudan ev yükünü karşılar, fazlası 19,9 kWh bataryada depolanır.</p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-emerald-700 mb-1">2. Pahalı Tarifeden Kaçış</div>
+              <p class="text-slate-600">Gündüz yüksek şebeke tarifesinden elektrik çekmek yerine bataryadaki ucuz enerji kullanılır.</p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-teal-700 mb-1">3. V2H Esnekliği</div>
+              <p class="text-slate-600">Elektrik kesintisinde veya yoğun tüketimde PHEV bataryası V2H üzerinden eve yedek güç sağlayabilir.</p>
+            </div>
+          `
+          : `
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-blue-700 mb-1">1. Ucuz EV Tarifesi</div>
+              <p class="text-slate-600">Gece indirimli elektrik saatlerinde şebekeden düşük birim fiyatla enerji çekilir.</p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-emerald-700 mb-1">2. Batarya Depolama</div>
+              <p class="text-slate-600">19,9 kWh Tribrid batarya sabaha kadar dolarak ertesi günün pahalı gündüz tüketimini karşılamaya hazırlanır.</p>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/70">
+              <div class="font-semibold text-teal-700 mb-1">3. PHEV Tam Şarj</div>
+              <p class="text-slate-600">Araç gece boyunca ~10 kWh şarj olarak ertesi günün şehir içi sürüşünü yakıtsız tamamlamaya hazır olur.</p>
+            </div>
+          `;
+      }
+
+      // Event Listeners Binding
+      function bindEvents() {
+        // Mobile menu toggle
+        el('mobileMenuBtn').addEventListener('click', () => {
+          el('mobileMenu').classList.toggle('hidden');
+        });
+        el('mobileMenu').querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => el('mobileMenu').classList.add('hidden'));
+        });
+
+        // Day/Night flow buttons
+        el('btnDayMode').addEventListener('click', () => setFlowMode('day'));
+        el('btnNightMode').addEventListener('click', () => setFlowMode('night'));
+
+        // Region preset buttons
+        document.querySelectorAll('.region-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyRegion(btn.dataset.region));
+        });
+
+        // Fuel type toggle
+        el('btnFuelDiesel').addEventListener('click', () => applyFuelType('diesel'));
+        el('btnFuelPetrol').addEventListener('click', () => applyFuelType('petrol'));
+
+        // Fuel price slider & direct input
+        el('sliderFuelPrice').addEventListener('input', (e) => {
+          state.fuelPrice = parseFloat(e.target.value) || 1;
+          el('inputFuelPrice').value = state.fuelPrice;
+          renderFuelChips();
+          recalculate();
+        });
+        el('inputFuelPrice').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val > 0) {
+            state.fuelPrice = val;
+            el('sliderFuelPrice').value = Math.min(parseFloat(el('sliderFuelPrice').max), Math.max(parseFloat(el('sliderFuelPrice').min), val));
+            renderFuelChips();
+            recalculate();
+          }
+        });
+
+        // Sliders
+        el('sliderCityKmPerL').addEventListener('input', (e) => {
+          state.cityKmPerL = parseFloat(e.target.value);
+          recalculate();
+        });
+        el('sliderHomeKwh').addEventListener('input', (e) => {
+          state.homeKwh = parseInt(e.target.value, 10);
+          recalculate();
+        });
+        el('sliderEvKwh').addEventListener('input', (e) => {
+          state.evKwh = parseInt(e.target.value, 10);
+          recalculate();
+        });
+        el('sliderSolarKw').addEventListener('input', (e) => {
+          state.solarKw = parseFloat(e.target.value);
+          recalculate();
+        });
+        el('sliderStdRate').addEventListener('input', (e) => {
+          state.stdRate = parseFloat(e.target.value);
+          recalculate();
+        });
+        el('sliderNightRate').addEventListener('input', (e) => {
+          state.nightRate = parseFloat(e.target.value);
+          recalculate();
+        });
+        el('sliderNightShift').addEventListener('input', (e) => {
+          state.nightShiftPct = parseInt(e.target.value, 10);
+          recalculate();
+        });
+        el('sliderYears').addEventListener('input', (e) => {
+          state.years = parseInt(e.target.value, 10);
+          recalculate();
+        });
+        el('sliderHighwayKm').addEventListener('input', (e) => {
+          state.highwayKm = parseInt(e.target.value, 10);
+          recalculate();
+        });
+        el('btnAddHighway').addEventListener('click', () => {
+          state.highwayKm = 3500;
+          el('sliderHighwayKm').value = 3500;
+          recalculate();
+        });
+        el('inputInvestment').addEventListener('input', (e) => {
+          state.investment = parseFloat(e.target.value) || 0;
+          recalculate();
+        });
+
+        // Reset to defaults
+        el('btnResetDefaults').addEventListener('click', () => {
+          state.homeKwh = 16;
+          state.evKwh = 10;
+          state.solarKw = 2.9;
+          state.nightShiftPct = 85;
+          state.years = 10;
+          state.highwayKm = 0;
+          state.investment = 0;
+
+          el('sliderHomeKwh').value = 16;
+          el('sliderEvKwh').value = 10;
+          el('sliderSolarKw').value = 2.9;
+          el('sliderNightShift').value = 85;
+          el('sliderYears').value = 10;
+          el('sliderHighwayKm').value = 0;
+          el('inputInvestment').value = '';
+
+          applyFuelType('diesel');
+          applyRegion('JP');
+        });
+      }
+
+      // Initialize on DOM ready
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        applyRegion('JP');
+      });
+    })();
+  </script>
+  <!-- Site share row: X / WhatsApp / copy link (plain links, no tracking) -->
+  <script src="script.js"></script>
+</body>
+</html>
