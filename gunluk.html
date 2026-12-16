@@ -37,7 +37,7 @@
 
   <main class="wrap">
     <article class="post">
-      <p class="date">Aralık 2026 · son güncelleme 9 Aralık 2026</p>
+      <p class="date">Aralık 2026 · son güncelleme 16 Aralık 2026</p>
       <h1>Montaj günlüğü: güneş, batarya ve V2H</h1>
       <p>
         Dört ekip ziyaretiyle bu Tokyo evi küçük bir elektrik santraline dönüşüyor:
@@ -144,14 +144,78 @@
         </figure>
       </div>
 
-      <h2>14 Aralık — İskele sökülüyor ⏳</h2>
-      <p>Çatı işi bitince öğleden sonra söküm planlı.</p>
+      <h2>14 Aralık — İskele söküldü ✅</h2>
+      <p>İskele 14 Aralık öğleden sonra söküldü. Ev yeniden kendisi gibi görünüyor — çatıda paneller, sokaktan görünen başka bir şey yok.</p>
 
-      <h2>16 Aralık — Batarya ⏳</h2>
-      <p>Planlı: 19,9 kWh'lik Tribrid ünitesi takılıyor. Home Assistant enerji akışını izlemeye başlıyor.</p>
+      <h2>16 Aralık — Batarya ✅</h2>
+      <p>
+        Batarya günü — en büyük iş. Ekip sabah dokuzdan biraz önce, kutularla
+        dolu bir kamyonla geldi: inverter (power conditioner), iki batarya
+        ünitesi (toplam 19,9 kWh), duvara takılan V2H ünitesi ve ön bahçeye
+        dikilecek V2H standı. Günün ilk sürprizi yerleşimdeydi: bataryalar
+        planlanan arka noktaya konamadı, çünkü komşunun klima dış ünitesi
+        çalışma alanını kapatıyordu. Şimdi su ısıtıcısının yanındaki dar
+        geçitte duruyorlar — o duvar boyunca duran kamp malzemesi kutularımız
+        ise geçici olarak girişin yanında üst üste, en tepede bir çocuk
+        bisikletiyle bekliyor.
+      </p>
+      <p>
+        İçeride ekip, banyo kapısının üstüne otomatik transfer şalterini ve
+        iç mekân kumandasını taktı. Bu şalter kesinti anının beyni: şebeke
+        giderse bütün evi bataryaya geçiriyor. Bağlantı için öğlene doğru
+        sekiz dakikalık bir elektrik kesintisi gerekti. Batarya üniteleri
+        önce boş kasalar hâlinde yerine kondu, sonra ağır modüller tek tek
+        içine yerleştirildi. Nichicon kasalarının içinde Pylontech modülleri
+        var; sistemin tamamı ve 15 yıllık garanti Nichicon'a ait.
+      </p>
+      <p>
+        Saat 14.16'da sistem canlıya geçti: Yeşil mod, bulutlu bir Aralık
+        gökyüzünde paneller 0,1 kW üretiyor, batarya %27 dolulukla evi
+        besliyor, şebekeden alış sıfır. Home Assistant da üniteyi ev ağında
+        kendi kendine bulup izlemeye başladı. Öğleden sonra bir hata sistemi
+        güvenlik için durdurdu; ekip yeniden başlattı ve batarya akşam
+        %20'lik yedek seviyesine kadar boşalıp beklemeye geçti. V2H standı
+        bahçede, kanal da kazıldı ama ekibin getirdiği kablo kısa çıktı;
+        bağlantı için 26 Aralık'ta geri gelecekler. Fişi olmayan elektrik
+        santrali günleri sona erdi.
+      </p>
+      <div class="diary-photos">
+        <figure>
+          <img src="images/gunluk/2026-12-16-01-battery-arrival.jpg" alt="Sabah, sarılmış batarya kutularıyla yüklü kamyon" loading="lazy">
+          <figcaption>Sabah dokuzdan önce: kutularla dolu kamyon — bataryalar, inverter, V2H.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-02-camping-boxes.jpg" alt="Girişin yanında üst üste kamp malzemesi kutuları, tepede çocuk bisikleti" loading="lazy">
+          <figcaption>Kamp malzemesi kutuları geçitten tahliye edildi, girişin yanında bekliyor.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-03-battery-module.jpg" alt="Kutusunda bir batarya modülü, üstünde turuncu ve siyah terminaller" loading="lazy">
+          <figcaption>Kasaya girmeden önce bir batarya modülü — iki kulp, iki kişilik yük.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-04-passage-power-station.jpg" alt="Dar yan geçitte kurulu inverter ve batarya üniteleri" loading="lazy">
+          <figcaption>Yan geçit artık elektrik santrali: duvarda inverter, altında bataryalar.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-05-transfer-switch.jpg" alt="Yeşil ışığı yanan otomatik transfer şalteri, yanında 40A ve 50A sigortalar" loading="lazy">
+          <figcaption>Transfer şalteri, yeşil ışık yanıyor: ev şebekede, batarya kesintiye hazır.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-06-indoor-remote.jpg" alt="Duvarda iç mekân kumandası" loading="lazy">
+          <figcaption>İç mekân kumandası: şarj/deşarj, üretim, bağımsız çalışma, arıza — dört lamba.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-07-v2h-stand-dusk.jpg" alt="Alacakaranlıkta ön bahçede kablosu sarılı V2H standı" loading="lazy">
+          <figcaption>Alacakaranlık: V2H standı ön bahçede bekliyor. Kablosu 26 Aralık'ta bağlanacak.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gunluk/2026-12-16-08-system-live.jpg" alt="Uygulama ekranı: güneş 0,1 kW, şebeke 0,0 kW, batarya yüzde 27" loading="lazy">
+          <figcaption>İlk elektrik: güneş 0,1 kW, şebeke 0,0 kW, %27'deki batarya evi besliyor.</figcaption>
+        </figure>
+      </div>
 
       <h2>26 Aralık — V2H ⏳</h2>
-      <p>Planlı: araba evin elektrik şebekesine katılıyor. İlk tam ay rakamları: Ocak 2027 (Şubat'ta yayınlanacak).</p>
+      <p>Planlı: ekip V2H kablosunu bağlamak için geri geliyor, araba evin elektrik şebekesine katılıyor. İlk tam ay rakamları: Ocak 2027 (Şubat'ta yayınlanacak).</p>
 
       <a class="back-link" href="./">← Ana sayfaya dön</a>
     </article>
